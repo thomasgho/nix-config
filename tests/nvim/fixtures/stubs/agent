@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for a coding agent: shows what is typed or pasted into it.
+exec cat

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for rust-analyzer and Lean's lake: answers a version query, and is
+# otherwise a language server that never answers.
+case "${1:-}" in
+  --version | -V | --print-prefix | --print-libdir) echo "stub 0.0.0" ;;
+  *) exec cat >/dev/null ;;
+esac

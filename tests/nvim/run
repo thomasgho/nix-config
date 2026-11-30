@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# run COMMAND: checks of the neovim configuration. `run help` lists them.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+fixtures=$here/fixtures
+work=${WORK:-${TMPDIR:-/tmp}/nvim-checks}
+lock=$repo/config/nvim/nvim-pack-lock.json
+# Plugins, grammars, theme and tools as Nix builds them (tests/nvim/default.nix).
+parts=${NVIM_TEST_PARTS:-$work/parts}
+
+# Set by new_home for the run in progress.
+dir=''
+samples=''
+config=''
+path=''
+extra_env=()
+
+usage() {
+  cat <<'EOF'
+usage: run COMMAND
+
+  prebuilt   start on the built plugins: nothing is fetched or written
+  smoke      use the features through their keymaps, every optional one on
+  all        prebuilt and smoke; `nix flake check` runs this
+  live       let vim.pack install from the lock file (needs the network)
+  lean       check a file with a real Lean server (needs a toolchain from elan)
+  build      build what the checks start on again, after plugins or packages change
+
+Each run gets a fresh directory under $WORK (default: $TMPDIR/nvim-checks).
+EOF
+}
+
+die() {
+  printf 'run: %s\n' "$*" >&2
+  exit 1
+}
+
+ok() { printf 'ok    %s\n' "$*"; }
+
+fail() {
+  printf 'FAIL  %s\n' "$*"
+  return 1
+}
+
+build() {
+  mkdir -p "$work"
+  nix build "path:$repo#nvim-test-parts" --out-link "$work/parts"
+}
+
+# new_home LABEL [prebuilt] [full]: a fresh home for one run. `prebuilt` adds
+# the built plugins, `full` adds what the optional features look for. Neovim
+# never writes into the repository: its configuration directory is a link to
+# config/nvim, the samples and the vault are copies.
+new_home() {
+  local label=$1 flag
+  shift
+  [[ -e $parts ]] || build
+  # This script's own tools come from the build as well.
+  PATH=$parts/tools/bin:$PATH
+  mkdir -p "$work"
+  dir=$(mktemp -d "$work/$label.XXXXXX")
+  mkdir -p "$dir"/{home,config,state,cache} "$dir/data/nvim/site/pack" "$dir/data/nvim/site/lua"
+  ln -s "$repo/config/nvim" "$dir/config/nvim"
+  ln -s "$parts/grammars/pack/grammars" "$dir/data/nvim/site/pack/grammars"
+  ln -s "$parts/theme/lua/nixcfg" "$dir/data/nvim/site/lua/nixcfg"
+  cp -r "$fixtures/samples" "$dir/samples"
+  samples=$dir/samples
+  config=$dir/config
+  path=$parts/tools/bin
+  extra_env=()
+  for flag in "$@"; do
+    case $flag in
+      prebuilt)
+        ln -s "$parts/plugins/pack/prebuilt" "$dir/data/nvim/site/pack/prebuilt"
+        ;;
+      full)
+        cp -r "$fixtures/home/." "$dir/home/"
+        cp -r "$fixtures/vault" "$dir/vault"
+        mkdir -p "$dir/home/.config/theme"
+        cp "$repo/config/theme/markdown.ini" "$dir/home/.config/theme/"
+        path=$fixtures/stubs:$path
+        extra_env=(NOTES_VAULT="$dir/vault")
+        ;;
+      *) die "new_home: unknown flag '$flag'" ;;
+    esac
+  done
+}
+
+# in_home COMMAND...: run a command in the home made by new_home.
+in_home() {
+  env -i HOME="$dir/home" TERM=xterm-256color PATH="$path" \
+    XDG_CONFIG_HOME="$config" XDG_DATA_HOME="$dir/data" \
+    XDG_STATE_HOME="$dir/state" XDG_CACHE_HOME="$dir/cache" \
+    "${extra_env[@]}" "$@"
+}
+
+# check MODE CHECK...: run the named checks of check.lua; MODE is prebuilt or
+# live. Neovim starts in the samples, which hold a CMakeLists.txt.
+check() {
+  local mode=$1
+  shift
+  (cd "$samples" && in_home CHECK="$mode" CHECKS="$*" SAMPLES="$samples" LOCK="$lock" \
+    nvim --headless -c "luafile $here/check.lua")
+}
+
+prebuilt() {
+  local before out
+  new_home prebuilt prebuilt
+  before=$(sha256sum "$lock")
+  check prebuilt features plugins lock parsers samples bars tools health messages
+  [[ $before == "$(sha256sum "$lock")" ]] || fail "the lock file changed"
+  out=$(cd "$dir/home" && in_home nvim --headless '+lua io.stdout:write(vim.v.errmsg)' +qa 2>&1) \
+    || fail "start and quit fails: $out"
+  [[ -z $out ]] || fail "start and quit prints: $out"
+  ok "start and quit is silent"
+}
+
+live() {
+  new_home live
+  # vim.pack writes the lock file, so it gets a copy of the configuration.
+  config=$dir/live
+  mkdir -p "$config"
+  cp -r "$repo/config/nvim" "$config/nvim"
+  (cd "$dir/home" && in_home nvim --headless -c qa 2>&1 | tail -n 3)
+  check live features plugins lock parsers samples bars tools health messages
+}
+
+smoke() {
+  new_home smoke prebuilt full
+  # The stand-in clipboard tools are used on a Wayland session only.
+  extra_env+=(WAYLAND_DISPLAY=stub)
+  (cd "$samples" && in_home SAMPLES="$samples" nvim --headless -c "luafile $here/smoke.lua")
+}
+
+# The toolchain is the machine's own: the build provides none.
+lean() {
+  local lake
+  lake=$(command -v lake) || die "lean: no lake on PATH; install a toolchain with elan"
+  new_home lean prebuilt
+  path=$path:$(dirname "$lake")
+  extra_env=(ELAN_HOME="${ELAN_HOME:-$HOME/.elan}")
+  (cd "$samples" && in_home SAMPLES="$samples" nvim --headless -c "luafile $here/lean.lua")
+}
+
+all() {
+  local name
+  for name in prebuilt smoke; do
+    printf '== %s\n' "$name"
+    "$name"
+  done
+}
+
+main() {
+  case ${1-} in
+    build | prebuilt | live | smoke | lean | all) "$1" ;;
+    help | -h | --help) usage ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

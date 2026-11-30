@@ -1,0 +1,10 @@
+layout {
+    gaps 8
+    border {
+        width 2
+        active-color "red"
+    }
+}
+binds {
+    Mod+Return { spawn "kitty"; }
+}

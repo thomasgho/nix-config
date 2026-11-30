@@ -112,6 +112,17 @@
         ];
         settings = lib.importTOML ./treefmt.toml;
       };
+
+      tests = import ./tests {
+        inherit
+          lib
+          pkgs
+          args
+          self
+          remote
+          treefmt
+          ;
+      };
     in
     {
       nixosConfigurations = lib.genAttrs [ "blade" ] mkHost;
@@ -136,6 +147,8 @@
           plugin-hashes
           nix-installer
           ;
+
+        nvim-test-parts = tests.checks.nvim.parts;
       };
 
       devShells.${system} = {
@@ -158,6 +171,8 @@
           ];
         };
       };
+
+      checks.${system} = tests.checks;
 
       formatter.${system} = treefmt;
     };

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Refuses a push that would publish a secret or that fails the static checks.
+set -euo pipefail
+
+log() { printf 'pre-push: %s\n' "$*" >&2; }
+
+main() {
+  local root local_sha remote_sha range _
+  root=$(git rev-parse --show-toplevel)
+  while read -r _ local_sha _ remote_sha; do
+    # A deleted branch publishes nothing.
+    if [[ $local_sha =~ ^0+$ ]]; then continue; fi
+    range=$local_sha
+    if [[ ! $remote_sha =~ ^0+$ ]]; then range=$remote_sha..$local_sha; fi
+    log "scanning $range for secrets"
+    nix develop "$root" --command gitleaks git --no-banner --redact --log-opts="$range" "$root"
+  done
+  log 'running the static checks'
+  nix build "$root#checks.$(nix eval --raw --impure --expr builtins.currentSystem).static" --no-link
+}
+
+main "$@"

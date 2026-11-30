@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for wl-paste on a session where nothing has been copied.
+echo "Nothing is copied" >&2
+exit 1

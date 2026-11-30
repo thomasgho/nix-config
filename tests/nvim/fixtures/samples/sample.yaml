@@ -1,0 +1,8 @@
+name: sample
+version: 1
+enabled: true
+items:
+  - one
+  - two
+nested:
+  key: "value" # comment

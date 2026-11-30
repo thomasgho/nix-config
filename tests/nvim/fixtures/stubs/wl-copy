@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for wl-copy: accepts what is copied and keeps nothing.
+exec cat >/dev/null

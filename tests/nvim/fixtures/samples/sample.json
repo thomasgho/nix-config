@@ -1,0 +1,7 @@
+{
+  "name": "sample",
+  "version": 1,
+  "enabled": true,
+  "items": [1, 2.5, null],
+  "nested": { "key": "value" }
+}

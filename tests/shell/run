@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# run ENV SMALLER_ENV: activate ENV into scratch home directories and
+# check the shell that results. SMALLER_ENV stands for an update that removes
+# an entry.
+set -euo pipefail
+
+readonly TOOLS=(nvim git rg fd fzf bat lsd zoxide lazygit delta tmux yazi uv)
+
+die() {
+  printf 'shell check: FAIL: %s\n' "$*" >&2
+  exit 1
+}
+
+# in_shell COMMAND: what COMMAND prints in an interactive shell on a terminal.
+in_shell() { script -qec "bash -ic ${1@Q}" /dev/null | tr -d '\r'; }
+
+new_home() {
+  export HOME=$PWD/$1
+  mkdir "$HOME"
+}
+
+stub_nix_store() {
+  mkdir stubs
+  cat >stubs/nix-store <<'STUB'
+#!/bin/sh
+# nix-store --realise PATH --add-root LINK
+ln -sfn "$2" "$4"
+STUB
+  chmod +x stubs/nix-store
+  PATH=$PWD/stubs:$PATH
+}
+
+# Conflicts stop an activation before it changes anything; a lost link is
+# put back; an update removes the links of entries that are gone.
+check_lifecycle() {
+  local plugins=$HOME/.local/share/nvim/site/pack/prebuilt
+
+  rm "$HOME/.config/git"
+  [[ $("$env/bin/nix-config-activate") == changed ]] || die 'a missing link was not reported as a change'
+  [[ -L $HOME/.config/git ]] || die 'a missing link was not put back'
+
+  rm "$HOME/.config/git"
+  mkdir "$HOME/.config/git"
+  rm "$HOME/.config/bat"
+  if "$env/bin/nix-config-activate" 2>/dev/null; then die 'a directory in the way was accepted'; fi
+  [[ ! -e $HOME/.config/bat ]] || die 'an activation that failed still made changes'
+  rmdir "$HOME/.config/git"
+  ln -s /somewhere/else "$HOME/.config/git"
+  if "$env/bin/nix-config-activate" 2>/dev/null; then die "someone else's link was replaced"; fi
+  rm "$HOME/.config/git"
+  "$env/bin/nix-config-activate" >/dev/null
+
+  [[ -L $plugins ]] || die 'the plugins are not linked'
+  [[ $("$smaller_env/bin/nix-config-activate") == changed ]] || die 'an update did not report a change'
+  [[ ! -L $plugins ]] || die 'the link of a removed entry was left behind'
+  [[ $(readlink "$HOME/.local/state/nix-config/previous") == "$env" ]] || die 'the previous environment was not kept'
+  [[ $("$env/bin/nix-config-activate") == changed && -L $plugins ]] || die 'going back did not restore the entry'
+}
+
+activate_twice() {
+  [[ $("$env/bin/nix-config-activate") == changed ]] || die 'the first activation did not report a change'
+  [[ $("$env/bin/nix-config-activate") == unchanged ]] || die 'the second activation was not a no-op'
+}
+
+check_shell() {
+  local tool output
+  output=$(in_shell true)
+  [[ -z $output ]] || die "starting a shell printed: $output"
+
+  for tool in "${TOOLS[@]}"; do
+    [[ $(in_shell "type -P $tool") == "$HOME/.local/state/nix-config/current/bin/$tool" ]] \
+      || die "$tool does not come from the environment"
+  done
+  # shellcheck disable=SC2016
+  [[ $(in_shell 'echo $EDITOR') == nvim ]] || die 'EDITOR is not set'
+
+  # A replaced command is the replacement at the prompt and itself elsewhere.
+  [[ $(in_shell 'grep --version') == ripgrep* ]] || die 'grep at the prompt is not ripgrep'
+  [[ $(in_shell 'f() { grep --version; }; f') == *GNU* ]] || die 'grep in a function is not grep'
+  echo 'grep --version' >"$HOME/sourced.bash"
+  [[ $(in_shell '. ~/sourced.bash') == *GNU* ]] || die 'grep in a sourced file is not grep'
+  [[ $(in_shell 'cd /tmp && pwd') == /tmp ]] || die 'cd does not change directory'
+  [[ $(in_shell 'f() { cd /tmp && pwd; }; f') == /tmp ]] || die 'cd in a function does not change directory'
+
+  in_shell '_comp_load git && complete -p git' | grep -q git || die 'no completion for git'
+  in_shell 'bind -X' | grep -q fzf_bash_completion || die 'Tab is not bound to fzf completion'
+  [[ $(in_shell 'mkdir ~/r && cd ~/r && git init -q . && __git_ps1 "%s"') == main ]] \
+    || die 'the prompt does not show the branch'
+}
+
+main() {
+  env=$1
+  smaller_env=$2
+  local before
+  stub_nix_store
+
+  # A home without a .bashrc: the hook is one marked line.
+  new_home empty
+  activate_twice
+  [[ $(grep -c '# nix-config$' "$HOME/.bashrc") == 1 ]] || die 'the hook is not in .bashrc exactly once'
+  check_shell
+
+  # A .bashrc like a distribution's, with its own aliases and a ~/.bashrc.d
+  # loop: the hook is a drop-in and the file stays as it is.
+  new_home image
+  cat >"$HOME/.bashrc" <<'BASHRC'
+alias ls='ls --color=auto' grep='grep --color=auto'
+for rc in ~/.bashrc.d/*; do
+  if [ -f "$rc" ]; then . "$rc"; fi
+done
+unset rc
+BASHRC
+  before=$(sha256sum "$HOME/.bashrc")
+  activate_twice
+  [[ $(sha256sum "$HOME/.bashrc") == "$before" ]] || die 'an existing .bashrc was modified'
+  [[ -L $HOME/.bashrc.d/50-nix-config.sh ]] || die 'the hook is not in ~/.bashrc.d'
+  check_shell
+  check_lifecycle
+}
+
+main "$@"
