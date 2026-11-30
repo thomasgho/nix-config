@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{py,lua}]
+indent_size = 4
+
+[bin/theme-import]
+indent_size = 4
+
+[config/git/config]
+indent_style = tab
+
+# Shell follows the Google style; shfmt reads these.
+[{**.sh,**.bash,bin/*,.githooks/*,tests/*/run,tests/nvim/fixtures/stubs/*}]
+switch_case_indent = true
+binary_next_line = true

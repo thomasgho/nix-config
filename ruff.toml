@@ -1,0 +1,8 @@
+line-length = 110
+extend-include = ["bin/theme-import", "bin/yazi-md-render"]
+extend-exclude = ["tests/nvim/fixtures/samples"]
+
+[lint.per-file-ignores]
+# A test.py is a NixOS test script. The test driver supplies `machine`,
+# `subtest` and the VM names, and lints the script when the test is built.
+"tests/*/test.py" = ["F821"]

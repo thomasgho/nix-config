@@ -1,0 +1,32 @@
+# One formatter per language. `nix fmt` applies them; `nix flake check`
+# fails on a file that is not formatted.
+
+tree-root-file = "flake.nix"
+
+[global]
+# Fixtures and machine-written files.
+excludes = ["tests/nvim/fixtures/samples/*", "tests/nvim/fixtures/vault/*"]
+
+[formatter.nix]
+command = "nixfmt"
+includes = ["*.nix"]
+
+[formatter.shell]
+command = "shfmt"
+options = ["--write"]
+includes = ["*.sh", "*.bash", "bin/*", ".githooks/*", "tests/*/run", "tests/nvim/fixtures/stubs/*"]
+excludes = ["bin/theme-import", "bin/yazi-md-render"]
+
+[formatter.python]
+command = "ruff"
+options = ["format"]
+includes = ["*.py", "bin/theme-import", "bin/yazi-md-render"]
+
+[formatter.lua]
+command = "stylua"
+includes = ["*.lua"]
+
+[formatter.markdown]
+command = "prettier"
+options = ["--write"]
+includes = ["*.md"]

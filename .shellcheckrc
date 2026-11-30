@@ -1,0 +1,4 @@
+# Sourced files are resolved at run time.
+disable=SC1090,SC1091
+# Commands for ssh are meant to expand on this side.
+disable=SC2029
