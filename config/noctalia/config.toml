@@ -1,0 +1,21 @@
+[shell]
+setup_wizard_enabled = false
+polkit_agent = true
+
+[wallpaper]
+enabled = false
+
+# Noctalia decides light or dark; `theme sync` makes kitty and niri follow.
+[hooks]
+started = "theme sync"
+theme_mode_changed = "theme sync"
+
+[idle.behavior.lock]
+timeout = 600
+action = "lock"
+enabled = true
+
+[idle.behavior.screen-off]
+timeout = 660
+action = "screen_off"
+enabled = true
