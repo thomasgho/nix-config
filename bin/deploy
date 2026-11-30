@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# deploy HOST [ENV]: put an environment (default: remote-env) on HOST over ssh.
+# deploy --build [ENV]: only build it, and print its store path.
+# Variables: DEPLOY_SIGN_KEY, DEPLOY_PUBLIC_KEY_FILE, DEPLOY_SSH_OPTS.
+set -euo pipefail
+
+log() { printf 'deploy: %s\n' "$*" >&2; }
+
+die() {
+  log "$@"
+  exit 1
+}
+
+usage() {
+  log 'usage: deploy HOST [ENV] | deploy --build [ENV]'
+  exit 2
+}
+
+on_host() { ssh "${ssh_opts[@]}" "$host" "$@"; }
+
+# call_on_host [sudo] FUNCTION [ARG...]: run a function of this file on HOST.
+call_on_host() {
+  local shell='bash -s'
+  if [[ $1 == sudo ]]; then
+    shell='sudo bash -s'
+    shift
+  fi
+  on_host "$shell" <<<"set -euo pipefail; $(declare -f "$1"); ${*@Q}"
+}
+
+# Runs on HOST.
+has_nix() { [[ -x /nix/var/nix/profiles/default/bin/nix ]]; }
+
+# Runs on HOST: check the uploaded installer against SHA256, then run it.
+install_nix() {
+  local installer=$HOME/.nix-installer status=0
+  if echo "$1  $installer" | sha256sum --check --status; then
+    chmod 700 "$installer"
+    sudo "$installer" install linux --no-confirm || status=$?
+  else
+    echo 'deploy: the installer does not match its hash' >&2
+    status=1
+  fi
+  rm -f "$installer"
+  return "$status"
+}
+
+# Runs on HOST: its Nix accepts store paths signed by PUBLIC_KEY.
+trusts_key() {
+  PATH=/nix/var/nix/profiles/default/bin:$PATH
+  nix --extra-experimental-features nix-command config show trusted-public-keys \
+    | grep -qF -- "$1"
+}
+
+# Runs on HOST as root: add PUBLIC_KEY to the keys its Nix accepts.
+trust_key() {
+  local conf=/etc/nix/nix.conf line="extra-trusted-public-keys = $1"
+  if grep -qs '^!include nix.custom.conf' "$conf"; then conf=/etc/nix/nix.custom.conf; fi
+  grep -qsxF "$line" "$conf" || echo "$line" >>"$conf"
+  systemctl restart nix-daemon
+}
+
+# build ENV: print the store path of ENV, building it if it is a name.
+build() {
+  local path=$1
+  if [[ $path != /nix/store/* ]]; then
+    log "building $1"
+    path=$(nix build "${NIX_CONFIG_FLAKE:?}#$1" --no-link --print-out-paths)
+  fi
+  if [[ -n ${DEPLOY_SIGN_KEY-} ]]; then
+    nix store sign --key-file "$DEPLOY_SIGN_KEY" --recursive "$path"
+  fi
+  printf '%s\n' "$path"
+}
+
+main() {
+  if [[ ${1-} == --build ]]; then
+    (($# <= 2)) || usage
+    build "${2:-remote-env}"
+    return
+  fi
+  (($# == 1 || $# == 2)) || usage
+  host=$1
+  local public_key path
+  local -a extra_opts
+  public_key=$(<"${DEPLOY_PUBLIC_KEY_FILE:-/var/lib/nix-config/deploy.pub}")
+  read -r -a extra_opts <<<"${DEPLOY_SSH_OPTS-}"
+  ssh_opts=(-o ForwardAgent=no -o StrictHostKeyChecking=yes "${extra_opts[@]}")
+
+  path=$(build "${2:-remote-env}")
+
+  if ! call_on_host has_nix; then
+    log "installing Nix on $host"
+    # shellcheck disable=SC2016
+    on_host 'umask 077 && cat >"$HOME/.nix-installer"' <"${NIX_INSTALLER:?}"
+    call_on_host install_nix "${NIX_INSTALLER_SHA256:?}"
+  fi
+  if ! call_on_host trusts_key "$public_key"; then
+    log "adding this machine's signing key on $host"
+    call_on_host sudo trust_key "$public_key"
+    call_on_host trusts_key "$public_key" \
+      || die "$host does not use the key that was added to its Nix configuration"
+  fi
+
+  log "copying $path"
+  NIX_SSHOPTS="${ssh_opts[*]}" nix copy --to "ssh-ng://$host" "$path"
+  on_host "$path/bin/nix-config-activate"
+}
+
+main "$@"

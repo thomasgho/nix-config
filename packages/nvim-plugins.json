@@ -1,0 +1,214 @@
+{
+  "SchemaStore.nvim": {
+    "rev": "7fca30f2890a6acf9d21d194876c6ac960d92070",
+    "hash": "sha256-MAm4hVrZRYXNSBeUKlVr3GuDOkSXrvxYzGzJ0dQ9Vrs="
+  },
+  "async.nvim": {
+    "rev": "15f28ec323a75f34f317336831c00c2d1b0a7192",
+    "hash": "sha256-8S2HNBBwB3c58NudCGrTyBKoQkGDIG0Syravh+sl/Dw="
+  },
+  "base16-nvim": {
+    "rev": "7183774e90841f4bd27a47cb6e75cf532fd1192d",
+    "hash": "sha256-NudlbRyiQxr50dzAAOyG7yybpVvnzhrXZUMBuAG/dBY="
+  },
+  "blink.cmp": {
+    "rev": "78336bc89ee5365633bcf754d93df01678b5c08f",
+    "hash": "sha256-C1FpyGw0f35NdHvDUGPXxmKdOgw3SpIteK1gAjVy6Ns="
+  },
+  "brygga.nvim": {
+    "rev": "7392fd4fe113d0c86a85d93b487f6df7e714e491",
+    "hash": "sha256-Gr1v/mCNwUyuWSKAROKkJUptqqsWbAcHYyM5sS05LXY="
+  },
+  "bufferline.nvim": {
+    "rev": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3",
+    "hash": "sha256-ae4MB6+6v3awvfSUWlau9ASJ147ZpwuX1fvJdfMwo1Q="
+  },
+  "cmake-tools.nvim": {
+    "rev": "ee807ac4e62591720de2f6ad0abbfb966c4c7b97",
+    "hash": "sha256-6YL/Dxay4d59jaeGJO7G9G4/hp8OGyBtYDZTXycsGMc="
+  },
+  "conform.nvim": {
+    "rev": "016802de402556da54c36bd7359b441266b01cdd",
+    "hash": "sha256-7VkQLpkDak/O5tphT/EWX/rE9r0Dd2UCF5CFbl4rK+A="
+  },
+  "crates.nvim": {
+    "rev": "7039bc1d130e424232a7aa64ceddb170a154ff5b",
+    "hash": "sha256-yZ9+R+T5LytIldgVgzIuVSurjN23R0mYsQsES7srFRw="
+  },
+  "diffview.nvim": {
+    "rev": "4516612fe98ff56ae0415a259ff6361a89419b0a",
+    "hash": "sha256-SX+ybIzL/w6uyCy4iZKnWnzTFwqB1oXSgyYVAdpdKi8="
+  },
+  "flash.nvim": {
+    "rev": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a",
+    "hash": "sha256-88DoXkz8M6ehkzS9VNu2/T0FENpduTbgiUZd+GeVVX4="
+  },
+  "friendly-snippets": {
+    "rev": "b4d01b0fdf3c9a549961c2f9ffe8dc09be166219",
+    "hash": "sha256-Wp10iRKSn6yNUmNbu2o10cKPkytNjs0cdjBUpEYVlow="
+  },
+  "grug-far.nvim": {
+    "rev": "bbde8ef5ae46ceee2c3bd8b21fc048c5f8ffbfc0",
+    "hash": "sha256-na3L3oHhX/CiCKGBJeiuUykChkK9qg3OXxRN3Q5gWlE="
+  },
+  "harpoon": {
+    "rev": "87b1a3506211538f460786c23f98ec63ad9af4e5",
+    "hash": "sha256-qQSPVMdldksNZDPZvnTiXxty+GSUqMGz8nYEFDRezrQ="
+  },
+  "inc-rename.nvim": {
+    "rev": "ddff8bd3eccedf043bd73f5bf89cf90d2d6d8105",
+    "hash": "sha256-EWSmklr8kuv/XlOemHxCh9HGjoHdNK1e2s9gkMZvHZU="
+  },
+  "lazydev.nvim": {
+    "rev": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d",
+    "hash": "sha256-Tsg1wNdySi6nK00sq1qDBRkRRlpdMCXVToDJ1SiqnPQ="
+  },
+  "lean.nvim": {
+    "rev": "ba5663698b76677c22f5602cdbb37ab4bade1072",
+    "hash": "sha256-gV7rrDF2dNOEiHfE4HCd8walhqGKJiFKnATWuVjjWzE="
+  },
+  "live-preview.nvim": {
+    "rev": "dad92ae9599f9b19a7dffe7d597d3376c110b818",
+    "hash": "sha256-wtqZn4Aqxo3d6OV8gnO3MZGPInIplBCNROu7b+ovoe0="
+  },
+  "mini.nvim": {
+    "rev": "e4e61006afcf6b399924e64b43c1168fca7b4301",
+    "hash": "sha256-BudGeeQVGSJEh3oRyu0PMJ7Im6s+m7FyzN6zN50P1yg="
+  },
+  "multicursor.nvim": {
+    "rev": "c574bfc1f7e63dfea3e64b8453c9f7c660127238",
+    "hash": "sha256-tVaV4upuRCWOlRroVq6U8RM6apgDigWdQ0b/0xtnaZ0="
+  },
+  "neotest": {
+    "rev": "27bf921498043f7ecd821d6db68d05de244bbd02",
+    "hash": "sha256-BiU0OEN8kTbPbLr0f1ueHXFWwQN8djXlqqInFlV01rM="
+  },
+  "neotest-python": {
+    "rev": "1b56ca4ba51c6014f986d6548ee629bdc95589d1",
+    "hash": "sha256-9FL0qWTdkeX57ujRvSa9QqO/ZIthlzLSJyKHtNitbSg="
+  },
+  "noice.nvim": {
+    "rev": "7bfd942445fb63089b59f97ca487d605e715f155",
+    "hash": "sha256-FKzhFVmPxshDV4mWpD3LofjRpd6pXesf9QQei1s5rAo="
+  },
+  "nui.nvim": {
+    "rev": "10fc361835c856ba4233ef5ea135b919bf3dce97",
+    "hash": "sha256-UJp9A5Qb38ie552wRdHAeA9vm5PFURumYP9wZ83OU7Y="
+  },
+  "nvim-dap": {
+    "rev": "cfa2d58f4537aca6ca83e2de1a0d9f1491121264",
+    "hash": "sha256-9T6EL8mZ1rddDXBNvkh68jQSKK1bhi73IvyD6v464x8="
+  },
+  "nvim-dap-ui": {
+    "rev": "cc9dd33aade7f20bae414d0cba163bc60d4d4b43",
+    "hash": "sha256-za3/6W1J6aMvNZQq8ANCq+TGHKHJtSxR/C5t3/oL3DI="
+  },
+  "nvim-dap-virtual-text": {
+    "rev": "fbdb48c2ed45f4a8293d0d483f7730d24467ccb6",
+    "hash": "sha256-8hsk+EwnvoHCNhb0dcL9e4hQg9I+t/5Cy9ZoZgcz4fU="
+  },
+  "nvim-lint": {
+    "rev": "f6230a5c06ba59e6059c14637f1dbe29a7978b9b",
+    "hash": "sha256-0efsCxMeYu1Wp/lhWFV1MWTRsa9aW25YQIU1rccezBM="
+  },
+  "nvim-lspconfig": {
+    "rev": "45a3a444b710511c39abca3b60bb6e23a21e3de5",
+    "hash": "sha256-wwXYZ2WEfYiGWS2Lu5e9pwLZnw8i2VFNwhwopJRcCm8="
+  },
+  "nvim-nio": {
+    "rev": "edcc181a875301dd21840189aa2f2f9ad69fc172",
+    "hash": "sha256-7NWyTAF6cgB2weYRBmEtGnWlA+pn2A35wlLttOuLNN8="
+  },
+  "nvim-treesitter": {
+    "rev": "29212d826054bb2948fa9d3a99eca9bf6a050eb2",
+    "hash": "sha256-AVEAmYYl94+Llyp63Sq1VRRJDruNBVmJRmKCIU9vorw="
+  },
+  "nvim-treesitter-context": {
+    "rev": "8decd73460d26ef0a0befb745d022dd1fc2c38b8",
+    "hash": "sha256-TQmvxQXqFlENw+xHOcIbf0FK/J1ZTPJEplU/fHatdWA="
+  },
+  "nvim-treesitter-textobjects": {
+    "rev": "5c7b0263797dfd1bd6202f2b219f3b53a80b2187",
+    "hash": "sha256-5f2oiz/c/7/cIj+AUaFuB+sm7ZAfwoQeY4r3+XfUDrI="
+  },
+  "obsidian.nvim": {
+    "rev": "a562bedd7b418a289b005cb4c62b1fe79066253b",
+    "hash": "sha256-IyYOJHhM0yJsOQ022mK55w+j6w0VRmle617oa0DmBRc="
+  },
+  "octo.nvim": {
+    "rev": "8461d99d13cca243f89848bf4d9fadee096f0a48",
+    "hash": "sha256-HZOX3QIZ6XZVuiSnr9rbdmd7yNk+uDznC98GcEb9qBE="
+  },
+  "outline.nvim": {
+    "rev": "d8e48fe265fa9c33364809bf9cf32a1f032a8ac1",
+    "hash": "sha256-BKK5VR9QV53DD47zRNZCUQLJvWguVp3KszpDzYowfEU="
+  },
+  "overseer.nvim": {
+    "rev": "a93d9f6d6defdac4bcd6d2c8ba988650e42e0a0e",
+    "hash": "sha256-eNDOUIPVbdo3jt4q+1Rw1QkGj7l0DTZu393V1xSiXi0="
+  },
+  "persistence.nvim": {
+    "rev": "b20b2a7887bd39c1a356980b45e03250f3dce49c",
+    "hash": "sha256-ACuDEp4MNiP2X2LnsEjVWmajedXdCQ9gg/EK55YF7uM="
+  },
+  "plenary.nvim": {
+    "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
+    "hash": "sha256-nkfETDkPiE+Kd2BWYZijgUp9bP8RgFwRmvqJz2BMuq4="
+  },
+  "refactoring.nvim": {
+    "rev": "684b3484796ea44595bebbfddee4fa4dbfc90939",
+    "hash": "sha256-AYYzm0JwklBxZNO+pNdKOcPvWQa4y24SIlblzAlGs9E="
+  },
+  "render-markdown.nvim": {
+    "rev": "8e8795368391036643b622875a6da6a51bcd33f4",
+    "hash": "sha256-tjemDTY7HBc9RHPFrm0tcQLrc0zRe2REA4Rx6VMshn4="
+  },
+  "rustaceanvim": {
+    "rev": "b3537baacf102f907641ed467d9201654a2df9d0",
+    "hash": "sha256-9gGfdFV6aNVixM2mpqk0v2YT/reLdgW78NBT3a+gcfs="
+  },
+  "satellite.nvim": {
+    "rev": "87843c9c8f28b54332497302de380a6d94c9e82b",
+    "hash": "sha256-2kvs9HgNcLy7ym2C2XZRv3Qa2ttNLdpa9l7oRYy8KLQ="
+  },
+  "snacks.nvim": {
+    "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
+    "hash": "sha256-gU0XjCcnmZNwZ/erukA8miBiMKaSsSiInLtiv+OyEJI="
+  },
+  "statuscol.nvim": {
+    "rev": "887b8a03ea3804628505c9002fd07bd06a3db2e0",
+    "hash": "sha256-YZ+vXxTREp2OIxBQGt4pYP8hWcswM9XN5BlOSzd6g0Y="
+  },
+  "tiny-inline-diagnostic.nvim": {
+    "rev": "46ae9b3c8f3039e96ff4497d190ad0aee091f30d",
+    "hash": "sha256-SRverbbR2b7hhMDa0KCfumNcHP/ZAH/KgQ1KyNSS2EM="
+  },
+  "todo-comments.nvim": {
+    "rev": "31e3c38ce9b29781e4422fc0322eb0a21f4e8668",
+    "hash": "sha256-VGeIRfwQsHgSO89Pmn6yIP9na1F6mmYZx0HDLe9IKCQ="
+  },
+  "trouble.nvim": {
+    "rev": "bd67efe408d4816e25e8491cc5ad4088e708a69a",
+    "hash": "sha256-6U/KWjvRMxWIxcsI2xNU/ltfgkaFG4E3BdzC7brK/DI="
+  },
+  "vim-illuminate": {
+    "rev": "1cc33d347c574c3bd21a4852fc9ffed677c1c58c",
+    "hash": "sha256-OezN45HvyZ711ovFw6f2CgvH+4QcUywc2ZsabIhNi6s="
+  },
+  "which-key.nvim": {
+    "rev": "3aab2147e74890957785941f0c1ad87d0a44c15a",
+    "hash": "sha256-rKaYnXM4gRkkF/+xIFm2oCZwtAU6CeTdRWU93N+Jmbc="
+  },
+  "yanky.nvim": {
+    "rev": "adcabd8512bead30184916fa9277e73c021ef099",
+    "hash": "sha256-gKyzf7r6ryG8YSEQuy0usvG0wc1Er5KGw9lUlCi0JkU="
+  },
+  "yazi.nvim": {
+    "rev": "c09892b31bd7132b4fdeadcda0bb32ecd95b5100",
+    "hash": "sha256-V27KjVUAnVyd18sFCu1qvp4EFeoq4veTkwtlSYmUNc0="
+  },
+  "zotcite": {
+    "rev": "f57a5ebc67bd7768da1abd5ba270ec7426b32c6a",
+    "hash": "sha256-pK+sVsJU0ogMTRQjsFsdcTaDtemA0PwQYiB8NH0v8Ck="
+  }
+}

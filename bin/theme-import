@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""theme-import NAME --dark SLUG [--light SLUG]: write theme/palettes/NAME.toml
+from base16 schemes. Run from the repository root."""
+
+import argparse
+import os
+import pathlib
+import sys
+
+import yaml
+
+SCHEMES = pathlib.Path(os.environ["TINTED_SCHEMES"]) / "base16"
+KEYS = [f"base0{d}" for d in "0123456789ABCDEF"]
+
+
+def palette(slug):
+    path = SCHEMES / f"{slug}.yaml"
+    if not path.exists():
+        sys.exit(f"theme-import: no scheme '{slug}' (see {SCHEMES})")
+    data = yaml.safe_load(path.read_text())
+    colours = data.get("palette", data)
+    return {k: str(colours[k]).lstrip("#").lower() for k in KEYS}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("name")
+    parser.add_argument("--dark")
+    parser.add_argument("--light")
+    parser.add_argument("--list", action="store_true", help="list available scheme slugs")
+    args = parser.parse_args()
+
+    if args.list:
+        print("\n".join(sorted(p.stem for p in SCHEMES.glob("*.yaml"))))
+        return
+    if not (args.dark or args.light):
+        parser.error("give --dark, --light or both")
+
+    out = pathlib.Path("theme/palettes")
+    if not out.is_dir():
+        sys.exit("theme-import: run from the repository root")
+    variants = {mode: slug for mode, slug in (("dark", args.dark), ("light", args.light)) if slug}
+    lines = [
+        f'name = "{args.name}"',
+        f'origin = "tinted-theming/schemes base16: {", ".join(variants.values())}"',
+    ]
+    for mode, slug in variants.items():
+        lines += ["", f"[{mode}]"] + [f'{k} = "{v}"' for k, v in palette(slug).items()]
+    (out / f"{args.name}.toml").write_text("\n".join(lines) + "\n")
+    print(f"wrote {out / (args.name + '.toml')}")
+
+
+if __name__ == "__main__":
+    main()

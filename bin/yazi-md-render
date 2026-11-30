@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""yazi-md-render WIDTH FILE: print a markdown file styled for a terminal.
+Styles come from ~/.config/theme/markdown.ini, which neovim reads too."""
+
+import re
+import sys
+from pathlib import Path
+from typing import ClassVar
+
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+from mdit_py_plugins.dollarmath import dollarmath_plugin
+from rich import box
+from rich.console import Console, Group
+from rich.markdown import BlockQuote, Heading, HorizontalRule, Markdown, TableElement
+from rich.panel import Panel
+from rich.rule import Rule
+from rich.segment import Segment
+from rich.text import Text
+from rich.theme import Theme
+
+THEME = Path.home() / ".config/theme/markdown.ini"
+FRONTMATTER = re.compile(r"\A---\n(.*?)\n(?:---|\.\.\.)\n", re.DOTALL)
+CHECKBOX = re.compile(r"\[([ xX])\] ")
+CALLOUT = re.compile(r"\[!(\w+)\][+-]?")
+
+# The titles and categories of render-markdown.nvim, plus an [!agent] callout.
+CALLOUTS = {
+    "note": ("󰋽 Note", "info"),
+    "tip": ("󰌶 Tip", "success"),
+    "important": ("󰅾 Important", "hint"),
+    "warning": ("󰀪 Warning", "warn"),
+    "caution": ("󰳦 Caution", "error"),
+    "abstract": ("󰨸 Abstract", "info"),
+    "summary": ("󰨸 Summary", "info"),
+    "tldr": ("󰨸 Tldr", "info"),
+    "info": ("󰋽 Info", "info"),
+    "todo": ("󰗡 Todo", "info"),
+    "hint": ("󰌶 Hint", "success"),
+    "success": ("󰄬 Success", "success"),
+    "check": ("󰄬 Check", "success"),
+    "done": ("󰄬 Done", "success"),
+    "question": ("󰘥 Question", "warn"),
+    "help": ("󰘥 Help", "warn"),
+    "faq": ("󰘥 Faq", "warn"),
+    "attention": ("󰀪 Attention", "warn"),
+    "failure": ("󰅖 Failure", "error"),
+    "fail": ("󰅖 Fail", "error"),
+    "missing": ("󰅖 Missing", "error"),
+    "danger": ("󱐌 Danger", "error"),
+    "error": ("󱐌 Error", "error"),
+    "bug": ("󰨰 Bug", "error"),
+    "example": ("󰉹 Example", "hint"),
+    "quote": ("󱆨 Quote", None),
+    "cite": ("󱆨 Cite", None),
+    "agent": ("󰚩 Agent", "hint"),
+}
+
+
+class CentredHeading(Heading):
+    def __rich_console__(self, console, options):
+        text = self.text.copy()
+        text.justify = "center"
+        if self.tag == "h1":
+            yield Panel(text, box=box.DOUBLE, style="markdown.h1.border")
+        else:
+            yield text
+
+
+class SolidRule(HorizontalRule):
+    def __rich_console__(self, console, options):
+        yield Rule(style="markdown.hr", characters="─")
+        yield Text()
+
+
+class RoundedTable(TableElement):
+    def __rich_console__(self, console, options):
+        for table in super().__rich_console__(console, options):
+            table.box, table.pad_edge, table.collapse_padding = box.ROUNDED, True, False
+            yield table
+
+
+class Callout(BlockQuote):
+    """Block quote whose bar takes the callout's colour, if it is one."""
+
+    @classmethod
+    def create(cls, markdown, token):
+        quote = cls()
+        quote.callout = token.meta.get("callout")
+        return quote
+
+    def __rich_console__(self, console, options):
+        if not self.callout:
+            yield from super().__rich_console__(console, options)
+            return
+        lines = console.render_lines(
+            self.elements, options.update(width=options.max_width - 4), style=self.style
+        )
+        bar = Segment("▌ ", console.get_style(self.callout))
+        for line in lines:
+            yield bar
+            yield from line
+            yield Segment("\n")
+
+
+class Note(Markdown):
+    elements: ClassVar[dict] = {
+        **Markdown.elements,
+        "heading_open": CentredHeading,
+        "hr": SolidRule,
+        "table_open": RoundedTable,
+        "blockquote_open": Callout,
+    }
+    # Self-closing inline tokens with these tags are styled as markdown.<tag>.
+    inlines = Markdown.inlines | {"math", "checkbox", "checkbox.checked", "block_quote"}
+    inlines |= {f"callout.{c}" for _, c in CALLOUTS.values() if c}
+
+    def __init__(self, markup, **kwargs):
+        super().__init__(markup, **kwargs)
+        # Re-parse with the same rules as rich plus $math$.
+        parser = MarkdownIt().enable("strikethrough").enable("table")
+        parser.use(dollarmath_plugin, double_inline=True)
+        self.parsed = list(self._rewrite(parser.parse(markup)))
+
+    def _rewrite(self, tokens):
+        prev = []
+        for token in tokens:
+            if token.type.startswith("math_block"):
+                # Show display math as its own paragraph of math-styled text.
+                body = f"$$\n{token.content.strip()}\n$$"
+                yield Token("paragraph_open", "p", 1)
+                yield Token("inline", "", 0, children=[Token("math", "math", 0, content=body)])
+                yield Token("paragraph_close", "p", -1)
+                continue
+            if token.type == "inline" and token.children:
+                opened = [t.type for t in prev[-2:]]
+                if opened == ["list_item_open", "paragraph_open"]:
+                    self._checkbox(token)
+                elif opened == ["blockquote_open", "paragraph_open"]:
+                    self._callout(prev[-2], token)
+                for child in token.children:
+                    if child.type.startswith("math_inline"):
+                        fence = "$$" if child.type.startswith("math_inline_double") else "$"
+                        child.tag, child.content = "math", f"{fence}{child.content}{fence}"
+            prev.append(token)
+            yield token
+
+    @staticmethod
+    def _callout(quote, token):
+        first = token.children[0]
+        match = first.type == "text" and CALLOUT.match(first.content)
+        if not (match and match[1].lower() in CALLOUTS):
+            return
+        title, category = CALLOUTS[match[1].lower()]
+        style = f"callout.{category}" if category else "block_quote"
+        quote.meta["callout"] = f"markdown.{style}"
+        first.content = first.content[match.end() :]
+        # The title keeps its own line, as in the source.
+        for child in token.children:
+            if child.type == "softbreak":
+                child.type = "hardbreak"
+                break
+        token.children.insert(0, Token("callout", style, 0, content=title))
+
+    @staticmethod
+    def _checkbox(token):
+        first = token.children[0]
+        match = first.type == "text" and CHECKBOX.match(first.content)
+        if not match:
+            return
+        checked = match[1] != " "
+        first.content = first.content[match.end() :]
+        glyph = Token("checkbox", "checkbox.checked" if checked else "checkbox", 0)
+        glyph.content = "☑ " if checked else "☐ "
+        token.children.insert(0, glyph)
+
+
+def main():
+    width, path = int(sys.argv[1]), Path(sys.argv[2])
+    source = path.read_text(errors="replace")
+    theme = Theme.read(str(THEME)) if THEME.exists() else None
+    console = Console(width=width, force_terminal=True, color_system="standard", theme=theme)
+
+    parts = []
+    if match := FRONTMATTER.match(source):
+        parts += [Text(match[1], style="markdown.frontmatter"), Text()]
+        source = source[match.end() :]
+    parts.append(Note(source, code_theme="ansi_light", hyperlinks=False))
+    console.print(Panel(Group(*parts), box=box.ROUNDED, padding=(0, 1)))
+
+
+if __name__ == "__main__":
+    main()

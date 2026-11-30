@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# theme list | current | set NAME | mode light|dark | init | sync
+# The choice is two links in ~/.local/state/theme, which kitty and niri include.
+# `init` creates them if missing; `sync` follows Noctalia's mode.
+set -euo pipefail
+
+rendered=${THEME_RENDERED:-${XDG_DATA_HOME:-$HOME/.local/share}/theme/rendered}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/theme
+
+log() { printf 'theme: %s\n' "$*" >&2; }
+
+die() {
+  log "$@"
+  exit 1
+}
+
+usage() {
+  log 'usage: theme list | current | set NAME | mode light|dark'
+  exit 2
+}
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+# link TARGET NAME: replace NAME in one step.
+link() {
+  ln -sfn "$1" "$2.new"
+  mv -T "$2.new" "$2"
+}
+
+list_themes() {
+  local dir
+  for dir in "$rendered"/*/dark; do
+    if [[ -d $dir ]]; then basename "${dir%/dark}"; fi
+  done
+}
+
+current_theme() { basename "$(readlink "$state/theme")"; }
+current_mode() { basename "$(readlink "$state/current")"; }
+
+# kitty does not notice an included file changing, so every instance is told.
+reload_kitty() {
+  has kitten || return 0
+  local socket
+  for socket in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/kitty-*; do
+    if [[ -S $socket ]]; then
+      kitten @ --to "unix:$socket" load-config >/dev/null 2>&1 || true
+    fi
+  done
+}
+
+noctalia_running() { has noctalia && noctalia msg theme-mode-get >/dev/null 2>&1; }
+
+init() {
+  mkdir -p "$state"
+  [[ -e $state/theme ]] || link "$rendered/${THEME_DEFAULT:?}" "$state/theme"
+  [[ -e $state/current ]] || link "theme/${THEME_DEFAULT_MODE:?}" "$state/current"
+}
+
+apply_mode() {
+  init
+  link "theme/$1" "$state/current"
+  reload_kitty
+}
+
+set_theme() {
+  local name=${1-}
+  [[ -n $name ]] || usage
+  [[ -d $rendered/$name/dark ]] || die "unknown theme '$name' (see: theme list)"
+  init
+  link "$rendered/$name" "$state/theme"
+  if noctalia_running; then
+    noctalia msg color-scheme-set custom "$name" >/dev/null
+  fi
+  reload_kitty
+}
+
+# Noctalia owns the mode while it runs: it publishes the desktop's
+# colour-scheme setting and calls `theme sync` from its hooks.
+set_mode() {
+  local mode=${1-}
+  [[ $mode == light || $mode == dark ]] || usage
+  if noctalia_running; then
+    noctalia msg theme-mode-set "$mode" >/dev/null
+  else
+    apply_mode "$mode"
+  fi
+}
+
+sync() {
+  init
+  local mode=${NOCTALIA_THEME_MODE:-$(noctalia msg theme-mode-get)}
+  if [[ $(noctalia msg color-scheme-get) != "custom $(current_theme)" ]]; then
+    noctalia msg color-scheme-set custom "$(current_theme)" >/dev/null
+  fi
+  apply_mode "$mode"
+}
+
+main() {
+  case ${1-} in
+    list) list_themes ;;
+    current)
+      init
+      printf '%s %s\n' "$(current_theme)" "$(current_mode)"
+      ;;
+    set) set_theme "${2-}" ;;
+    mode) set_mode "${2-}" ;;
+    init) init ;;
+    sync) sync ;;
+    *) usage ;;
+  esac
+}
+
+main "$@"

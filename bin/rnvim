@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# rnvim HOST [DIR]: the local neovim interface on a neovim running on HOST.
+# Quitting detaches; `:qa` ends the remote neovim.
+set -euo pipefail
+
+log() { printf 'rnvim: %s\n' "$*" >&2; }
+
+usage() {
+  log 'usage: rnvim HOST [DIR]'
+  exit 2
+}
+
+# Runs on HOST: start a server unless one is listening, and print its socket.
+start_server() {
+  local dir=${1:-$HOME} runtime=${XDG_RUNTIME_DIR-} socket
+  if [[ -z $runtime ]]; then
+    runtime=$HOME/.local/state/rnvim
+    mkdir -p "$runtime"
+    chmod 700 "$runtime"
+  fi
+  socket=$runtime/nvim.sock
+  if ! nvim --headless --server "$socket" --remote-expr 1 >/dev/null 2>&1; then
+    rm -f "$socket"
+    cd "$dir"
+    setsid nvim --headless --listen "$socket" </dev/null >/dev/null 2>&1 &
+    local _
+    for _ in {1..50}; do
+      if [[ -S $socket ]]; then break; fi
+      sleep 0.1
+    done
+  fi
+  printf '%s\n' "$socket"
+}
+
+cleanup() {
+  ssh -o ControlPath="$control" -O exit "$host" 2>/dev/null || true
+  rm -f "$socket"
+}
+
+main() {
+  (($# == 1 || $# == 2)) || usage
+  host=$1
+  local dir=${2-} runtime name remote_socket
+  runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+  name=${host//[^A-Za-z0-9_.-]/_}
+  socket=$runtime/rnvim-$name.sock
+  control=$runtime/rnvim-$name.ctl
+
+  remote_socket=$(ssh -o ForwardAgent=no "$host" bash -s \
+    <<<"set -euo pipefail; $(declare -f start_server); start_server ${dir@Q}")
+
+  # The remote socket is forwarded to a local one; no network port is opened.
+  rm -f "$socket"
+  trap cleanup EXIT
+  ssh -o ForwardAgent=no -o ExitOnForwardFailure=yes -o ControlMaster=yes \
+    -o ControlPath="$control" -fN -L "$socket:$remote_socket" "$host"
+
+  nvim --remote-ui --server "$socket"
+}
+
+main "$@"

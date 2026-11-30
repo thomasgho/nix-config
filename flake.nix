@@ -34,9 +34,26 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
-      pkgs = import nixpkgs { inherit system; };
+      allow = import ./packages/allow.nix;
+      pkgs = import nixpkgs {
+        inherit system;
+        config = {
+          allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) allow.unfree;
+          permittedInsecurePackages = allow.insecure;
+        };
+      };
 
+      user = import ./hosts/user.nix;
       theme = import ./theme { inherit lib pkgs; };
+      roles = import ./packages {
+        inherit
+          lib
+          pkgs
+          inputs
+          theme
+          user
+          ;
+      };
 
       treefmt = pkgs.treefmt.withConfig {
         runtimeInputs = with pkgs; [
@@ -52,6 +69,14 @@
     {
       packages.${system} = {
         themes = theme.rendered;
+        inherit (roles.local)
+          theme-cli
+          theme-import
+          rnvim
+          deploy
+          plugin-hashes
+          nix-installer
+          ;
       };
 
       devShells.${system} = {
