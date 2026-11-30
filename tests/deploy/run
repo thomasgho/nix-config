@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# test-deploy [ENV]: deploy ENV (default: remote-env) to a fresh AlmaLinux
+# cloud VM and check the result. Needs KVM.
+set -euo pipefail
+
+readonly PORT=2222
+readonly TOOLS=(nvim git rg fd fzf bat lsd zoxide lazygit delta tmux yazi uv)
+
+log() { printf 'test-deploy: %s\n' "$*" >&2; }
+step() { printf '\n== %s\n' "$*" >&2; }
+
+die() {
+  log "FAIL: $*"
+  if [[ -s $work/serial.log ]]; then tail -n 25 "$work/serial.log" >&2; fi
+  exit 1
+}
+
+cleanup() {
+  if [[ -r $work/qemu.pid ]]; then kill "$(<"$work/qemu.pid")" 2>/dev/null || true; fi
+  rm -rf -- "${work:?}"
+}
+
+vm() {
+  # shellcheck disable=SC2086
+  ssh $ssh_opts -o ForwardAgent=no -o StrictHostKeyChecking=yes -o ConnectTimeout=5 \
+    almalinux@127.0.0.1 "$@"
+}
+
+# in_shell COMMAND: run COMMAND in an interactive login shell on the VM.
+in_shell() { vm "bash -lic ${1@Q}"; }
+
+# The host key is created here and injected, so the first connection is verified.
+make_seed() {
+  local host_key
+  ssh-keygen -q -t ed25519 -N '' -f "$work/client"
+  ssh-keygen -q -t ed25519 -N '' -C '' -f "$work/host"
+  host_key=$(cut -d' ' -f1,2 "$work/host.pub")
+  printf '[127.0.0.1]:%s %s\n' "$PORT" "$host_key" >"$work/known_hosts"
+  {
+    printf '#cloud-config\nssh_deletekeys: true\nssh_authorized_keys:\n  - %s\n' "$(<"$work/client.pub")"
+    printf 'ssh_keys:\n  ed25519_private: |\n'
+    sed 's/^/    /' "$work/host"
+    printf '  ed25519_public: %s\n' "$host_key"
+  } >"$work/user-data"
+  printf 'instance-id: nix-config-test\nlocal-hostname: alma\n' >"$work/meta-data"
+  genisoimage -quiet -output "$work/seed.iso" -volid cidata -joliet -rock \
+    "$work/user-data" "$work/meta-data"
+}
+
+boot() {
+  qemu-img create -q -f qcow2 -b "${ALMA_IMAGE:?}" -F qcow2 "$work/disk.qcow2" 30G
+  install -m 644 "${OVMF_VARS:?}" "$work/vars.fd"
+  # The fw_cfg setting lets the EL9 boot loader start under current UEFI firmware.
+  qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 2048 \
+    -drive if=pflash,format=raw,readonly=on,file="${OVMF_CODE:?}" \
+    -drive if=pflash,format=raw,file="$work/vars.fd" \
+    -fw_cfg name=opt/org.tianocore/UninstallMemAttrProtocol,string=y \
+    -drive file="$work/disk.qcow2",if=virtio,format=qcow2 \
+    -drive file="$work/seed.iso",media=cdrom,format=raw \
+    -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
+    -display none -serial file:"$work/serial.log" -pidfile "$work/qemu.pid" -daemonize
+
+  local _
+  for _ in {1..90}; do
+    if vm true 2>/dev/null; then return 0; fi
+    sleep 4
+  done
+  die "ssh with the injected host key never worked: $(vm true 2>&1)"
+}
+
+deploy_twice() {
+  nix key generate-secret --key-name nix-config-test-1 >"$work/sign.key"
+  nix key convert-secret-to-public <"$work/sign.key" >"$work/sign.pub"
+  export DEPLOY_PUBLIC_KEY_FILE=$work/sign.pub DEPLOY_SIGN_KEY=$work/sign.key
+  export DEPLOY_SSH_OPTS=$ssh_opts
+
+  deploy almalinux@127.0.0.1 "$env" 2>&1 | tee "$work/first.log"
+  grep -qx changed "$work/first.log" || die 'the first activation did not report a change'
+
+  # A key that someone else added must survive, and a host that already
+  # accepts this machine's key must not be touched as root again.
+  nix key generate-secret --key-name someone-else-1 | nix key convert-secret-to-public >"$work/other.pub"
+  vm "echo 'extra-trusted-public-keys = $(<"$work/other.pub")' | sudo tee -a /etc/nix/nix.custom.conf >/dev/null"
+
+  deploy almalinux@127.0.0.1 "$env" 2>&1 | tee "$work/second.log"
+  grep -qx unchanged "$work/second.log" || die 'the second activation was not a no-op'
+  if grep -q 'signing key' "$work/second.log"; then die 'the second run changed the trusted keys again'; fi
+  vm 'cat /etc/nix/nix.custom.conf' | grep -qF "$(<"$work/other.pub")" || die "someone else's key was removed"
+}
+
+# The Ansible role, with the connection settings an inventory would hold.
+deploy_with_ansible() {
+  cat >"$work/play.yml" <<'PLAY'
+- hosts: all
+  gather_facts: false
+  roles:
+    - nix_config_env
+PLAY
+  ANSIBLE_ROLES_PATH=${ANSIBLE_ROLES:?} ANSIBLE_HOME=$work/ansible ansible-playbook "$work/play.yml" \
+    --inventory 'alma,' \
+    --extra-vars "ansible_host=127.0.0.1 ansible_user=almalinux ansible_port=$PORT nix_config_env_name=$env" \
+    --extra-vars "ansible_ssh_private_key_file=$work/client" \
+    --extra-vars "ansible_ssh_common_args='-o IdentitiesOnly=yes -o UserKnownHostsFile=$work/known_hosts -o LogLevel=ERROR'" \
+    | tee "$work/ansible.log"
+  grep -q 'ok=2 .*changed=0 .*failed=0' "$work/ansible.log" || die 'the Ansible role did not report an unchanged host'
+}
+
+check_target() {
+  local tool path output
+
+  [[ $(vm 'sha256sum ~/.bashrc') == "$bashrc_before" ]] || die "the image's .bashrc was modified"
+  vm 'test -L ~/.bashrc.d/50-nix-config.sh' || die 'the shell hook is missing'
+
+  for tool in "${TOOLS[@]}"; do
+    path=$(in_shell "type -P $tool" 2>/dev/null) || die "$tool is not installed"
+    [[ $path == */.local/state/nix-config/current/bin/$tool ]] \
+      || die "$tool comes from $path, not from the environment"
+  done
+
+  output=$(in_shell true 2>&1 | grep -v 'job control\|process group' || true)
+  [[ -z $output ]] || die "an interactive shell printed: $output"
+
+  # A replaced command is the replacement at the prompt and itself in a function.
+  [[ $(in_shell 'grep --version' 2>/dev/null) == ripgrep* ]] \
+    || die 'grep at the prompt is not ripgrep'
+  [[ $(in_shell 'f() { grep --version; }; f' 2>/dev/null) == *GNU* ]] \
+    || die 'grep inside a function is not the real grep'
+
+  in_shell '_comp_load git 2>/dev/null || __load_completion git; complete -p git' >/dev/null 2>&1 \
+    || die 'no completion for git'
+
+  output=$(vm "nvim --headless '+lua io.stdout:write(vim.v.errmsg)' +qa 2>&1") \
+    || die "neovim failed to start: $output"
+  [[ -z $output ]] || die "neovim reported: $output"
+
+  vm 'nix store info 2>&1' | grep -qx 'Trusted: 0' || die 'the login user became a trusted Nix user'
+}
+
+# `nix-store --export` carries no signatures, whatever this machine signs.
+check_unsigned_refused() {
+  local probe
+  # shellcheck disable=SC2016
+  probe=$(nix build --impure --no-link --print-out-paths --expr \
+    'derivation { name = "unsigned-probe"; system = builtins.currentSystem; builder = "/bin/sh"; args = [ "-c" "echo probe > $out" ]; }')
+  if nix-store --export "$probe" | vm 'nix-store --import' >/dev/null 2>&1; then
+    die 'a path without a signature was accepted'
+  fi
+  vm "test ! -e $probe" || die "the unsigned path reached the target's store"
+}
+
+main() {
+  env=${1:-remote-env}
+  work=$(mktemp -d)
+  trap cleanup EXIT
+  ssh_opts="-p $PORT -i $work/client -o IdentitiesOnly=yes -o UserKnownHostsFile=$work/known_hosts -o LogLevel=ERROR"
+
+  step 'keys and cloud-init seed'
+  make_seed
+  step 'boot'
+  boot
+  bashrc_before=$(vm 'sha256sum ~/.bashrc')
+  step 'deploy, twice'
+  deploy_twice
+  step 'deploy through the Ansible role'
+  deploy_with_ansible
+  step 'checks on the target'
+  check_target
+  step 'a path without a signature is refused'
+  check_unsigned_refused
+
+  printf 'PASS: %s on %s\n' "$env" "$(vm 'sed -n "s/^PRETTY_NAME=//p" /etc/os-release')"
+}
+
+main "$@"

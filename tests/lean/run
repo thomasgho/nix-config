@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# test-lean: run test.py on a NixOS VM. Needs KVM and the network.
+# The VM's disk, about 10 GB, goes to TMPDIR (default /var/tmp).
+set -euo pipefail
+
+cleanup() { rm -rf -- "${work:?}"; }
+
+main() {
+  work=$(mktemp -d "${TMPDIR:-/var/tmp}/test-lean.XXXXXX")
+  trap cleanup EXIT
+  cd "$work"
+  # The driver keeps the disk in XDG_RUNTIME_DIR, which is memory.
+  XDG_RUNTIME_DIR=$work "${LEAN_TEST_DRIVER:?}"
+}
+
+main "$@"

@@ -173,6 +173,7 @@
       };
 
       checks.${system} = tests.checks;
+      apps.${system} = tests.apps;
 
       formatter.${system} = treefmt;
     };
