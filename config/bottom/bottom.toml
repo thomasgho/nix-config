@@ -1,0 +1,43 @@
+[[row]]
+  [[row.child]]
+  ratio = 2
+  type = "cpu"
+  [[row.child]]
+  type = "mem"
+[[row]]
+  [[row.child]]
+  type = "net"
+  ratio = 2
+  [[row.child]]
+  type = "disk"
+  ratio = 2
+  [[row.child]]
+  type = "temp"
+[[row]]
+  ratio = 2
+  [[row.child]]
+  type = "proc"
+  default = true
+
+[flags]
+group_processes = true
+rate = 700
+dot_marker = false
+hide_table_gap = true
+show_table_scroll_position = true
+enable_cache_memory = true
+hide_k_threads = true
+retention = "10m"
+memory_legend = "top-right"
+network_legend = "top-right"
+
+[processes]
+columns = ["PID", "Name", "CPU%", "Mem%", "R/s", "W/s", "State", "User"]
+
+[cpu]
+default = "all"
+
+[disk.name_filter]
+is_list_ignored = true
+list = ["/dev/loop\\d+"]
+regex = true

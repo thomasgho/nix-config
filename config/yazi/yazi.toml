@@ -1,0 +1,19 @@
+[mgr]
+ratio = [2, 3, 5]
+sort_by = "natural"
+linemode = "size"
+mouse_events = ["click", "scroll"]
+
+[opener]
+edit = [{ run = '$EDITOR %s', desc = "editor", block = true, for = "unix" }]
+
+[plugin]
+prepend_preloaders = [
+  { url = "*.{csv,tsv,parquet,xlsx}", run = "duckdb", multi = false },
+]
+prepend_previewers = [
+  { url = "*.md", run = "piped yazi-md-render %w" },
+  { url = "*.{csv,tsv,parquet,xlsx,db,duckdb}", run = "duckdb" },
+  { mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}", run = "ouch" },
+]
+append_previewers = [{ url = "*", run = "piped hexyl --border=none --terminal-width=%w" }]

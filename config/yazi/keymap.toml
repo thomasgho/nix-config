@@ -1,0 +1,15 @@
+[mgr]
+prepend_keymap = [
+  { on = ["c", "m"], run = "plugin chmod", desc = "Chmod on selected files" },
+  { on = "<Enter>", run = "plugin smart-enter", desc = "Enter the child directory, or open the file" },
+  { on = "<A-p>", run = "plugin toggle-pane min-preview", desc = "Hide or show preview pane" },
+  { on = "M", run = "plugin toggle-pane max-preview", desc = "Maximize or restore preview pane" },
+  { on = "f", run = "plugin jump-to-char", desc = "Jump to char" },
+  { on = ["g", "s"], run = "plugin vcs-files", desc = "Show git file changes" },
+  { on = "t", run = "tab_create --current", desc = "Create a new tab with CWD" },
+]
+
+[help]
+prepend_keymap = [
+  { on = "f", run = "filter", desc = "Apply a filter for the help items" },
+]

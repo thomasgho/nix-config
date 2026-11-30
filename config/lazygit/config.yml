@@ -1,0 +1,12 @@
+gui:
+  border: bold
+  portraitMode: never
+  filterMode: fuzzy
+  theme:
+    selectedLineBgColor: [reverse]
+    inactiveViewSelectedLineBgColor: [bold]
+    authorColors:
+      "*": white
+update:
+  method: never
+disableStartupPopups: true
