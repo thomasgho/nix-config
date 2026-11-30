@@ -36,6 +36,8 @@
       lib = nixpkgs.lib;
       pkgs = import nixpkgs { inherit system; };
 
+      theme = import ./theme { inherit lib pkgs; };
+
       treefmt = pkgs.treefmt.withConfig {
         runtimeInputs = with pkgs; [
           nixfmt
@@ -48,6 +50,10 @@
       };
     in
     {
+      packages.${system} = {
+        themes = theme.rendered;
+      };
+
       devShells.${system} = {
         default = pkgs.mkShell {
           packages = with pkgs; [

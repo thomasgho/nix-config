@@ -1,0 +1,11 @@
+[mode]
+normal_main = { fg = "black", bg = "blue", bold = true }
+normal_alt = { fg = "blue", bg = "reset" }
+select_main = { fg = "black", bg = "red", bold = true }
+select_alt = { fg = "red", bg = "reset" }
+unset_main = { fg = "black", bg = "red", bold = true }
+unset_alt = { fg = "red", bg = "reset" }
+
+[tabs]
+active = { fg = "black", bg = "blue", bold = true }
+inactive = { fg = "blue", bg = "reset" }

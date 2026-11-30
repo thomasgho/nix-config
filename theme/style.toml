@@ -1,0 +1,17 @@
+default_theme = "selenized"
+default_mode = "light"
+
+[font]
+mono = "Cascadia Mono NF"
+mono_size = 16
+ui = "Adwaita Sans"
+ui_size = 11
+
+[geometry]
+corner_radius = 8
+gap = 8
+border_width = 2
+
+[cursor]
+theme = "Adwaita"
+size = 24

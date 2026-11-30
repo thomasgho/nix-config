@@ -1,0 +1,26 @@
+# The base16 colour in each terminal palette slot;
+# the list index is the slot.
+[
+  "base00"
+  "base08"
+  "base0B"
+  "base0A"
+  "base0D"
+  "base0E"
+  "base0C"
+  "base05"
+  "base03"
+  "base08"
+  "base0B"
+  "base0A"
+  "base0D"
+  "base0E"
+  "base0C"
+  "base07"
+  "base09"
+  "base0F"
+  "base01"
+  "base02"
+  "base04"
+  "base06"
+]
