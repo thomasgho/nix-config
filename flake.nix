@@ -44,6 +44,7 @@
       };
 
       user = import ./hosts/user.nix;
+      defaults = lib.importTOML ./config/defaults.toml;
       theme = import ./theme { inherit lib pkgs; };
       roles = import ./packages {
         inherit
@@ -54,6 +55,43 @@
           user
           ;
       };
+      placement = import ./config {
+        inherit
+          lib
+          pkgs
+          inputs
+          theme
+          roles
+          defaults
+          ;
+      };
+      args = {
+        inherit
+          inputs
+          user
+          defaults
+          theme
+          roles
+          placement
+          ;
+      };
+
+      # The commit a system or environment was built from, when there is one.
+      revision = self.rev or self.dirtyRev or null;
+
+      mkHost =
+        name:
+        lib.nixosSystem {
+          specialArgs = args;
+          modules = [
+            {
+              nixpkgs.pkgs = pkgs;
+              networking.hostName = lib.mkDefault name;
+              system.configurationRevision = revision;
+            }
+            (./hosts + "/${name}")
+          ];
+        };
 
       treefmt = pkgs.treefmt.withConfig {
         runtimeInputs = with pkgs; [
@@ -67,6 +105,8 @@
       };
     in
     {
+      nixosConfigurations = lib.genAttrs [ "blade" ] mkHost;
+
       packages.${system} = {
         themes = theme.rendered;
         inherit (roles.local)
