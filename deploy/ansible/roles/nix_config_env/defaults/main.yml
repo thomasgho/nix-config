@@ -1,0 +1,8 @@
+---
+nix_config_env_name: remote-env
+nix_config_env_target: "{{ ansible_user | default('almalinux') }}@{{ ansible_host | default(inventory_hostname) }}"
+# The connection settings of the inventory. An option must not contain a space.
+nix_config_env_ssh_opts: >-
+  {{ '-p ' ~ ansible_port if ansible_port is defined else '' }}
+  {{ '-i ' ~ ansible_ssh_private_key_file if ansible_ssh_private_key_file is defined else '' }}
+  {{ ansible_ssh_common_args | default('') }}

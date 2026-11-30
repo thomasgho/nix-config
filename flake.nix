@@ -92,6 +92,15 @@
             (./hosts + "/${name}")
           ];
         };
+      remote = import ./modules/remote {
+        inherit
+          lib
+          pkgs
+          roles
+          placement
+          revision
+          ;
+      };
 
       treefmt = pkgs.treefmt.withConfig {
         runtimeInputs = with pkgs; [
@@ -109,6 +118,16 @@
 
       packages.${system} = {
         themes = theme.rendered;
+        remote-env = remote.env { };
+        remote-env-ai = remote.env {
+          groups = [
+            "cli"
+            "prebuilt"
+            "ai"
+          ];
+          packages = roles.ai;
+        };
+        remote-env-dev = remote.env { packages = roles.dev; };
         inherit (roles.local)
           theme-cli
           theme-import
@@ -128,6 +147,14 @@
             shellcheck
             ruff
             treefmt
+          ];
+        };
+        infra = pkgs.mkShell {
+          packages = with pkgs; [
+            terraform
+            ansible
+            openssh
+            uv
           ];
         };
       };

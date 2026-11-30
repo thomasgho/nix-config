@@ -1,0 +1,20 @@
+---
+# `deploy` runs on the control machine and does all the work. The environment
+# is built once, so every host of a play receives the same one.
+- name: Build the personal environment
+  ansible.builtin.command:
+    argv: [deploy, --build, "{{ nix_config_env_name }}"]
+  delegate_to: localhost
+  run_once: true
+  changed_when: false
+  register: nix_config_env_build
+
+- name: Copy and activate the personal environment
+  ansible.builtin.command:
+    argv: [deploy, "{{ nix_config_env_target }}", "{{ nix_config_env_build.stdout_lines[-1] }}"]
+  environment:
+    DEPLOY_SSH_OPTS: "{{ nix_config_env_ssh_opts }}"
+  delegate_to: localhost
+  throttle: 4
+  register: nix_config_env_result
+  changed_when: "'changed' in nix_config_env_result.stdout_lines"
