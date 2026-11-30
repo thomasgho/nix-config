@@ -1,0 +1,10 @@
+editor = "nvim"
+pager = "less"
+# Desktop entries, without ".desktop". kitty-open starts the editor for text
+# and a shell for a directory.
+browser = "firefox"
+text = "kitty-open"
+images = "org.gnome.Loupe"
+video = "io.github.celluloid_player.Celluloid"
+# Relative to the home directory.
+notes_vault = "Work/phd-vault"
