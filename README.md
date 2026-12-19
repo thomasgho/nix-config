@@ -1,6 +1,6 @@
 # nix-config
 
-NixOS configurations for individual machines, with shared packages, application settings and a deployable terminal environment.
+NixOS configurations and dotfiles, with a terminal environment for remote machines.
 
 ## Usage
 
