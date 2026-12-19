@@ -59,8 +59,9 @@ let
   ];
 in
 {
-  # Shell start-up files. Only the workstation owns them; a remote machine
-  # keeps its own and gets a hook (modules/remote).
+  # Shell start-up files for machines managed by Home Manager. Machines using
+  # the remote environment keep their own files and receive a shell hook
+  # (modules/remote).
   shell = [
     (file ".bashrc" "bash/home/bashrc.bash")
     (file ".profile" "bash/home/profile.sh")

@@ -1,4 +1,4 @@
-# Interactive bash. Sourced by ~/.bashrc on the workstation and by the
+# Interactive bash. Sourced by ~/.bashrc on managed NixOS machines and by the
 # ~/.bashrc.d hook on a remote machine.
 
 BASH_CONFIG_DIR=${BASH_SOURCE[0]%/*}

@@ -23,7 +23,7 @@ at_prompt du dust
 at_prompt watch hwatch --border -c -N -d -n 1
 at_prompt tree tree -CAhF --dirsfirst
 at_prompt diff diff --color=auto
-# kitten ssh gives a host that lacks kitty's terminfo a working terminal.
+# kitten ssh provides a working terminal on machines without kitty's terminfo.
 [[ $TERM == xterm-kitty ]] && at_prompt ssh kitten ssh
 unset -f at_prompt
 

@@ -1,5 +1,5 @@
-# What the install test installs as `blade`: the laptop without the graphics
-# driver and the application roles. Paths are relative to hosts/blade.
+# The `blade` configuration used by the install test, with the NVIDIA driver
+# and application roles disabled. Paths are relative to hosts/blade.
 { lib, user, ... }:
 {
   imports = [ ./full.nix ];

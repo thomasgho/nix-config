@@ -77,8 +77,8 @@ deploy_twice() {
   deploy almalinux@127.0.0.1 "$env" 2>&1 | tee "$work/first.log"
   grep -qx changed "$work/first.log" || die 'the first activation did not report a change'
 
-  # A key that someone else added must survive, and a host that already
-  # accepts this machine's key must not be touched as root again.
+  # An existing key must survive. A remote machine that already accepts
+  # the local machine's key needs no further root access.
   nix key generate-secret --key-name someone-else-1 | nix key convert-secret-to-public >"$work/other.pub"
   vm "echo 'extra-trusted-public-keys = $(<"$work/other.pub")' | sudo tee -a /etc/nix/nix.custom.conf >/dev/null"
 
@@ -136,7 +136,7 @@ check_target() {
   vm 'nix store info 2>&1' | grep -qx 'Trusted: 0' || die 'the login user became a trusted Nix user'
 }
 
-# `nix-store --export` carries no signatures, whatever this machine signs.
+# `nix-store --export` carries no signatures, even for locally signed paths.
 check_unsigned_refused() {
   local probe
   # shellcheck disable=SC2016

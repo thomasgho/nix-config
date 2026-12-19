@@ -1,4 +1,4 @@
-# The laptop: a Razer Blade 14 (2015), Intel i7-4720HQ with a GeForce GTX 970M.
+# blade: Razer Blade 14 (2015), Intel i7-4720HQ with a GeForce GTX 970M.
 { user, ... }:
 {
   imports = [

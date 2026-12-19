@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""test-install: follow docs/INSTALL.md in a VM built like the laptop (UEFI,
-an empty SATA disk, the installer on a USB stick) and check the installed
-system. Needs KVM and the network.
+"""test-install: follow docs/INSTALL.md using the blade configuration in a VM
+(UEFI, an empty SATA disk, the installer on a USB stick) and check the
+installed system. Needs KVM and the network.
 
 INSTALL_LOG_DIR keeps the console transcripts; the disk image goes to TMPDIR
 (default /var/tmp).
@@ -200,7 +200,7 @@ def documented_commands(document):
 
 @contextlib.contextmanager
 def served_repository(source, work):
-    """Serve SOURCE with the reduced host over git; gives the URL for the guest."""
+    """Serve SOURCE with the reduced blade configuration over git and yield its URL."""
     served = work / "served"
     repo = served / "nix-config"
     shutil.copytree(source, repo, symlinks=True, ignore=shutil.ignore_patterns(".git"))

@@ -16,7 +16,7 @@
     niriExtra = lib.mkOption {
       type = lib.types.lines;
       default = "";
-      description = "Host-specific niri configuration, such as outputs.";
+      description = "Machine-specific niri configuration, such as outputs.";
     };
   };
 

@@ -1,5 +1,5 @@
-# NVIDIA driver. A host enables it and, where needed, names the driver
-# branch and the bus IDs of a laptop with two GPUs.
+# NVIDIA driver. Each machine selects its driver branch and, for hybrid
+# graphics, the GPU bus IDs used for PRIME offload.
 { config, lib, ... }:
 let
   cfg = config.nixcfg.nvidia;
@@ -24,7 +24,7 @@ in
         intelBusId = "PCI:0:2:0";
         nvidiaBusId = "PCI:1:0:0";
       };
-      description = "Bus IDs for render offload on a hybrid laptop.";
+      description = "GPU bus IDs for render offload on a machine with hybrid graphics.";
     };
   };
 

@@ -96,7 +96,7 @@ main() {
     call_on_host install_nix "${NIX_INSTALLER_SHA256:?}"
   fi
   if ! call_on_host trusts_key "$public_key"; then
-    log "adding this machine's signing key on $host"
+    log "adding the local machine's signing key on $host"
     call_on_host sudo trust_key "$public_key"
     call_on_host trusts_key "$public_key" \
       || die "$host does not use the key that was added to its Nix configuration"
