@@ -1,6 +1,6 @@
 # Install
 
-This wipes the disk. Push the repo to a git host first so the installer can clone it.
+The installation commands use `blade` as an example machine. For other machines, substitute the corresponding name under `hosts/` and check the hardware and disk configuration. Installation wipes the selected disk. The repository must be accessible from the installer.
 
 1. Boot the NixOS minimal ISO (`nmtui` for Wi-Fi). It starts with a US keyboard layout, so switch before typing any passwords:
 
@@ -57,8 +57,10 @@ This wipes the disk. Push the repo to a git host first so the installer can clon
 - set up secrets, see [SECRETS.md](SECRETS.md)
 - start neovim once while online so it can fetch its plugins
 - `elan default stable` for a Lean toolchain outside projects
-- `nvidia-smi` should list the GPU; `nvidia-offload <program>` runs something on it
+- On machines with the NVIDIA driver, `nvidia-smi` lists the GPU. With PRIME offload enabled, `nvidia-offload <program>` runs a program on it.
 
-## Another machine
+## Adding a machine
 
-Copy `hosts/blade` to `hosts/<name>` and add `<name>` to `nixosConfigurations` in `flake.nix`. In its `default.nix`, drop the modules it doesn't need: a headless machine only imports `base.nix` and `home.nix`, and the `nixcfg.nvidia` settings are for this laptop's GPU. The account name and checkout path are in `hosts/user.nix`.
+Each machine has a directory under `hosts/` and an entry in `nixosConfigurations` in `flake.nix`. `hosts/blade` is a starting point for a new machine. The imports in `default.nix` depend on the machine's roles and hardware. A headless machine can use just the `base.nix` and `home.nix` shared modules. Disk layout, generated hardware configuration and `nixcfg.nvidia` settings depend on the individual machine.
+
+The shared account name and checkout path are in `hosts/user.nix`.

@@ -1,6 +1,6 @@
 # nix-config
 
-My NixOS configuration: niri, kitty and neovim on one colour palette, with Lean, Zotero and a notes vault built into the editor. The terminal part also builds on its own, and `deploy` installs it on remote VMs.
+NixOS configurations for individual machines, with shared packages, application settings and a deployable terminal environment.
 
 ## Usage
 
@@ -9,7 +9,7 @@ rebuild               # sudo nixos-rebuild switch --flake ~/nix-config
 nix flake update      # then rebuild
 theme set gruvbox     # theme list, theme mode light|dark
 deploy user@host      # see deploy/README.md
-rnvim user@host       # local neovim UI attached to a neovim on the host
+rnvim user@host       # local Neovim UI attached to Neovim on a remote machine
 nix fmt
 ```
 
@@ -50,5 +50,4 @@ Each test is a directory under `tests/`, listed in `tests/default.nix`. `tests/n
 - [docs/INSTALL.md](docs/INSTALL.md)
 - [docs/SECRETS.md](docs/SECRETS.md)
 - [docs/KEYS.md](docs/KEYS.md)
-- [docs/nvim.md](docs/nvim.md)
 - [deploy/README.md](deploy/README.md)
