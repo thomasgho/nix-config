@@ -1,2 +1,3 @@
 # Paragraphs are single lines; the editor wraps them to the window.
 proseWrap: never
+printWidth: 120
