@@ -125,7 +125,7 @@
       };
     in
     {
-      nixosConfigurations = lib.genAttrs [ "blade" ] mkHost;
+      nixosConfigurations = lib.genAttrs [ "blade" "prime" ] mkHost;
 
       packages.${system} = {
         themes = theme.rendered;
